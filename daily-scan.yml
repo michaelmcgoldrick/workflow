@@ -1,0 +1,32 @@
+name: Daily S&P 500 scan
+
+on:
+  schedule:
+    - cron: "0 22 * * 1-5"   # 22:00 UTC = after US close, Mon-Fri
+  workflow_dispatch:          # lets you run it manually from the Actions tab
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - run: python scanner.py
+        env:
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+          SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scan-csv
+          path: scan_*.csv
+          retention-days: 30
